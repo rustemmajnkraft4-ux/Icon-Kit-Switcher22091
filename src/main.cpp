@@ -1,7 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/GJGarageLayer.hpp>
 #include <Geode/modify/ProfilePage.hpp>
-#include <Geode/modify/CCLayerColor.hpp>
 
 using namespace geode::prelude;
 
@@ -34,8 +33,14 @@ class $modify(GJGarageLayerExt, GJGarageLayer) {
 			return false;
 
 		auto menu = this->getChildByID("shards-menu");
+		if (!menu) return true;
 
-		auto btn = CCMenuItemSpriteExtra::create(CCSprite::createWithSpriteFrameName("gj_folderBtn_001.png"), this, menu_selector(GJGarageLayerExt::onIconSave));
+		auto btn = CCMenuItemSpriteExtra::create(
+			CCSprite::createWithSpriteFrameName("gj_folderBtn_001.png"),
+			this,
+			menu_selector(GJGarageLayerExt::onIconSave)
+		);
+		btn->setID("icon-kit-switcher-btn"_spr);
 		menu->addChild(btn);
 		menu->updateLayout();
 
@@ -43,14 +48,12 @@ class $modify(GJGarageLayerExt, GJGarageLayer) {
 	}
 };
 
-class $modify (ProfilePageExt, ProfilePage)
+class $modify(ProfilePageExt, ProfilePage)
 {
-	struct Fields {
-		bool hasLoaded = false;
-	};
-
 	void onSteal(CCObject*)
 	{
+		if (!m_score) return;
+
 		auto icn = Icon::createIconFromScore(m_score);
 		auto savedIcons = Mod::get()->getSavedValue<std::vector<matjson::Value>>("saved-icons-v2");
 		savedIcons.push_back(icn->saveToJson());
@@ -63,20 +66,40 @@ class $modify (ProfilePageExt, ProfilePage)
 	{
 		ProfilePage::loadPageFromUserInfo(p0);
 
-		if (auto menu = m_mainLayer->getChildByID("left-menu"))
-		{
-			if (!m_fields->hasLoaded)
-			{
-				m_fields->hasLoaded = true;
-				
-				auto btnSpr = CCSprite::createWithSpriteFrameName("GJ_copyBtn_001.png");
-				btnSpr->setScale(0.7f);
+		if (!m_mainLayer) return;
 
-				auto btn = CCMenuItemSpriteExtra::create(btnSpr, this, menu_selector(ProfilePageExt::onSteal));
-				btn->setID("steal-btn"_spr);
-				menu->addChild(btn);
-				menu->updateLayout();
-			}
+		// уже добавили — не дублируем
+		if (m_mainLayer->getChildByIDRecursive("steal-btn"_spr)) return;
+
+		auto winSize = CCDirector::get()->getWinSize();
+
+		// В 2.2091 left-menu может отсутствовать
+		auto menu = typeinfo_cast<CCMenu*>(m_mainLayer->getChildByID("left-menu"));
+		if (!menu) {
+			menu = CCMenu::create();
+			menu->setID("left-menu");
+			menu->setLayout(
+				ColumnLayout::create()
+					->setGap(4.f)
+					->setAxisAlignment(AxisAlignment::Start)
+					->setAxisReverse(true)
+			);
+			menu->setPosition({(winSize.width / 2) - 197.5f, (winSize.height / 2) + 15.f});
+			menu->setContentSize({60.f, 120.f});
+			menu->setZOrder(10);
+			m_mainLayer->addChild(menu);
 		}
+
+		auto btnSpr = CCSprite::createWithSpriteFrameName("GJ_copyBtn_001.png");
+		btnSpr->setScale(0.7f);
+
+		auto btn = CCMenuItemSpriteExtra::create(
+			btnSpr,
+			this,
+			menu_selector(ProfilePageExt::onSteal)
+		);
+		btn->setID("steal-btn"_spr);
+		menu->addChild(btn);
+		menu->updateLayout();
 	}
 };
