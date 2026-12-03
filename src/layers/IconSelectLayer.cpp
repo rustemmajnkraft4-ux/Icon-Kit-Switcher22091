@@ -40,8 +40,6 @@ void IconSelectLayer::refreshIcons(bool move) {
     auto content = scroll->m_contentLayer;
     content->removeAllChildren();
 
-    std::stringstream ss;
-
     std::string searchLower = string::toLower(searchBar->getString());
 
     std::vector<matjson::Value> arr;
@@ -98,12 +96,13 @@ void IconSelectLayer::onNew(CCObject* sender) {
         refreshIcons();
 
         geode::Notification::create("Successfully saved to icon kit")->show();
+        return;
     }
 
     geode::Notification::create("You've already added this icon kit")->show();
 }
 
-void IconSelectLayer::textChanged(CCTextInputNode* p0)
+void IconSelectLayer::onSearchChanged(std::string const&)
 {
     if (searchBar->getString().size() != 0)
     {
@@ -134,7 +133,7 @@ void IconSelectLayer::textChanged(CCTextInputNode* p0)
 
 bool IconSelectLayer::setup(std::string const& text)
 {
-    setTitle(text, "goldFont.fnt", 0.8);
+    setTitle(text, "goldFont.fnt", 0.8f);
     
     compactMode = Mod::get()->getSavedValue<bool>("use-compact-mode", true);
     instance = this;
@@ -158,10 +157,13 @@ bool IconSelectLayer::setup(std::string const& text)
     auto ok = CCMenuItemSpriteExtra::create(ButtonSprite::create("OK"), this, menu_selector(IconSelectLayer::onClose));
     menu->addChildAtPosition(ok, Anchor::Bottom, ccp(0, 45));
 
-    searchBar = FallbackTextInput::create(350.0f / 0.8f, "Search Icon Kits");
-    searchBar->setCommonFilter(CommonFilter::Any);
+    // Geode 6: TextInput without TextInputDelegate / setDelegate
+    searchBar = TextInput::create(350.0f / 0.8f, "Search Icon Kits");
+    searchBar->setCommonFilter(CommonFilter::Text);
     searchBar->setScale(0.8f);
-    searchBar->setDelegate(this);
+    searchBar->setCallback([this](std::string const& text) {
+        this->onSearchChanged(text);
+    });
     menu->addChildAtPosition(searchBar, Anchor::Top, ccp(0, -75));
 
     auto bg = CCScale9Sprite::create("square02_small.png");
@@ -182,9 +184,6 @@ bool IconSelectLayer::setup(std::string const& text)
     add->setScale(add->m_baseScale);
     menu->addChildAtPosition(add, Anchor::BottomRight, ccp(-30, 30));
 
-    //auto online = CCMenuItemSpriteExtra::create(CCSprite::createWithSpriteFrameName("GJ_myServerBtn_001.png"), this, menu_selector(IconSelectLayer::onOnlineIcons));
-    //menu->addChildAtPosition(online, Anchor::BottomLeft, ccp(30, 30));
-
     error = CCLabelBMFont::create("Nothing here yet :(", "bigFont.fnt");
     error->setScale(0.625f);
     error->setAlignment(CCTextAlignment::kCCTextAlignmentCenter);
@@ -192,8 +191,10 @@ bool IconSelectLayer::setup(std::string const& text)
 
     m_mainLayer->addChildAtPosition(error, Anchor::Center, ccp(0, -10));
 
-    static_cast<CCNodeRGBA*>(error->getChildren()->objectAtIndex(17))->setColor(ccc3(94, 168, 234));
-    static_cast<CCNodeRGBA*>(error->getChildren()->objectAtIndex(18))->setColor(ccc3(94, 168, 234));
+    if (error->getChildrenCount() > 18) {
+        static_cast<CCNodeRGBA*>(error->getChildren()->objectAtIndex(17))->setColor(ccc3(94, 168, 234));
+        static_cast<CCNodeRGBA*>(error->getChildren()->objectAtIndex(18))->setColor(ccc3(94, 168, 234));
+    }
 
     error2 = CCLabelBMFont::create("No results found", "bigFont.fnt");
     error2->setScale(0.625f);
@@ -202,8 +203,10 @@ bool IconSelectLayer::setup(std::string const& text)
 
     m_mainLayer->addChildAtPosition(error2, Anchor::Center, ccp(0, -10));
 
-    static_cast<CCNodeRGBA*>(error2->getChildren()->objectAtIndex(0))->setColor(ccc3(255, 0, 0));
-    static_cast<CCNodeRGBA*>(error2->getChildren()->objectAtIndex(1))->setColor(ccc3(255, 0, 0));
+    if (error2->getChildrenCount() > 1) {
+        static_cast<CCNodeRGBA*>(error2->getChildren()->objectAtIndex(0))->setColor(ccc3(255, 0, 0));
+        static_cast<CCNodeRGBA*>(error2->getChildren()->objectAtIndex(1))->setColor(ccc3(255, 0, 0));
+    }
 
     refreshIcons();
 
