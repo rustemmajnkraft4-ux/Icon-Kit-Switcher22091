@@ -1,18 +1,17 @@
 #include "IconCell.hpp"
 #include "layers/IconSelectLayer.hpp"
-// #include <hiimjustin000.more_icons/include/MoreIcons.hpp>
 
 using namespace geode::prelude;
 
 void IconCell::onUp(CCObject* sender) {
     std::swap(IconSelectLayer::get()->icons[static_cast<CCNode*>(sender)->getTag()], IconSelectLayer::get()->icons[static_cast<CCNode*>(sender)->getTag() - 1]);
     IconSelectLayer::get()->refreshIcons(false);
-};
+}
 
 void IconCell::onDown(CCObject* sender) {
     std::swap(IconSelectLayer::get()->icons[static_cast<CCNode*>(sender)->getTag()], IconSelectLayer::get()->icons[static_cast<CCNode*>(sender)->getTag() + 1]);
     IconSelectLayer::get()->refreshIcons(false);
-};
+}
 
 void IconCell::onTrash(CCObject* sender) {
     if (CCKeyboardDispatcher::get()->getShiftKeyPressed()) {
@@ -34,19 +33,12 @@ void IconCell::onTrash(CCObject* sender) {
         }
         );
     }
-};
+}
 
 void IconCell::onUse(CCObject* sender)
 {
-    //auto v = static_cast<IconCell*>(static_cast<CCNode*>(sender)->getUserData());
-
     this->icon->applyIcons();
-
     geode::Notification::create("Set selected icons")->show();
-
-    //if (auto garage = getChildOfType<GJGarageLayer>(CCScene::get(), 0)) {
-    //    garage->updatePlayerColors();
-    //}
 }
 
 IconCell* IconCell::create(Icon* icon, int i, bool isLast, bool compactMode)
@@ -76,14 +68,15 @@ bool IconCell::init(Icon* icon, int i, bool isLast, bool compactMode)
         this->setOpacity(100);
 
     this->setContentSize(ccp(350, 45));
-
     this->setAnchorPoint(ccp(0, 0));
 
-    name = FallbackTextInput::create(550, "Icon kit name");
+    // Geode 6: TextInput + setAlignment + setCallback (no setTextAlign / TextInputDelegate)
+    name = TextInput::create(550, "Icon kit name");
     name->setScale(0.45f);
     name->setString(icon->name);
     name->setAnchorPoint(ccp(0, 1));
-    name->setTextAlign(TextInputAlign::Left);
+    name->setAlignment(Label::Alignment::Left);
+    name->setCommonFilter(CommonFilter::Text);
     name->setCallback([this](const std::string& text)
     {
         this->icon->name = text;
@@ -109,7 +102,6 @@ bool IconCell::init(Icon* icon, int i, bool isLast, bool compactMode)
 
     auto btns = CCMenu::create();
     btns->setScale(0.245f);
-
     btns->setContentSize(ccp(0, 0));
 
     if (i != 0)
@@ -136,12 +128,12 @@ bool IconCell::init(Icon* icon, int i, bool isLast, bool compactMode)
     auto buttonsMenu = CCMenu::create();
 
     auto useSpr = CCSprite::createWithSpriteFrameName("GJ_selectSongBtn_001.png");
-    useSpr->setScale(0.7);
+    useSpr->setScale(0.7f);
     auto useBtn = CCMenuItemSpriteExtra::create(useSpr, this, menu_selector(IconCell::onUse));
     useBtn->setTag(i);
 
     auto trashSpr = CCSprite::createWithSpriteFrameName("GJ_trashBtn_001.png");
-    trashSpr->setScale(0.7);
+    trashSpr->setScale(0.7f);
     auto trashBtn = CCMenuItemSpriteExtra::create(trashSpr, this, menu_selector(IconCell::onTrash));
     trashBtn->setTag(i);
 
@@ -155,7 +147,6 @@ bool IconCell::init(Icon* icon, int i, bool isLast, bool compactMode)
     return true;
 }
 
-
 SimplePlayer* IconCell::createSprite(int id, const std::string& name, int type)
 {
     auto plr = SimplePlayer::create(id);
@@ -168,8 +159,6 @@ SimplePlayer* IconCell::createSprite(int id, const std::string& name, int type)
         plr->setGlowOutline(GameManager::get()->colorForIdx(icon->colour3));
 
     plr->setScale(0.9f);
-
-    // if (!name.empty()) MoreIcons::updateSimplePlayer(plr, name, static_cast<IconType>(type));
 
     return plr;
 }
